@@ -77,6 +77,8 @@ impl SidePanel {
             .items_center()
             .gap_1()
             .h(px(if is_top_level { 30.0 } else { 26.0 }))
+            .w_full()
+            .overflow_hidden()
             .pl(indent)
             .pr_2()
             .rounded_lg()
@@ -96,6 +98,8 @@ impl SidePanel {
                 )
                 .child(
                     div()
+                        .flex_1()
+                        .min_w(px(0.0))
                         .text_sm()
                         .font_weight(if is_top_level { FontWeight::SEMIBOLD } else { FontWeight::NORMAL })
                         .text_color(theme::text_primary())
@@ -163,6 +167,7 @@ impl SidePanel {
                         .text_xs()
                         .font_weight(FontWeight::SEMIBOLD)
                         .w(px(40.0))
+                        .flex_shrink_0()
                         .text_color(method_color(method))
                         .child(SharedString::from(method.as_str())),
                 );
@@ -185,6 +190,8 @@ impl SidePanel {
             }
             row = row.child(
                 div()
+                    .flex_1()
+                    .min_w(px(0.0))
                     .text_sm()
                     .font_weight(if is_case {
                         FontWeight::NORMAL
@@ -204,6 +211,7 @@ impl SidePanel {
                     div()
                         .px_2()
                         .rounded_lg()
+                        .flex_shrink_0()
                         .bg(theme::bg_hover())
                         .text_xs()
                         .text_color(theme::accent())
