@@ -162,15 +162,21 @@ pub fn save_request_case(
     Ok(parent)
 }
 
-/// Migrate older collection configs to the current schema version.
+/// Normalize a collection config to schema version 1.
+///
+/// GPUI and the Tauri 0.4.x desktop app use the exact same `CollectionConfig`
+/// layout, so there is no v2 schema. Earlier GPUI builds bumped the version
+/// field to 2 unconditionally, which made Tauri 0.4.9 treat the collection as
+/// a future format and open it read-only. Bring any non-v1 config back to v1
+/// so both apps can open the same collection.
 pub fn migrate_collection(collection_path: &Path) -> Result<(), String> {
     let config_path = collection_path.join(CONFIG_DIR).join(CONFIG_FILE);
     if !config_path.exists() {
         return Ok(());
     }
     let mut config = load_collection_config(collection_path)?;
-    if config.version < 2 {
-        config.version = 2;
+    if config.version != 1 {
+        config.version = 1;
         let yaml = serde_yaml::to_string(&config).map_err(|e| e.to_string())?;
         atomic_write(&config_path, &yaml)?;
     }
@@ -633,16 +639,16 @@ mod tests {
     use super::*;
 
     #[test]
-    fn migrates_old_collection_version() {
+    fn normalizes_future_collection_version_to_v1() {
         let tmp = tempfile::tempdir().unwrap();
         let path = create_collection(tmp.path(), "Legacy").unwrap();
         let config_path = Path::new(&path).join(CONFIG_DIR).join(CONFIG_FILE);
         let yaml = fs::read_to_string(&config_path).unwrap();
         let mut config: CollectionConfig = serde_yaml::from_str(&yaml).unwrap();
-        config.version = 1;
+        config.version = 2; // written by an earlier GPUI build
         fs::write(&config_path, serde_yaml::to_string(&config).unwrap()).unwrap();
         migrate_collection(Path::new(&path)).unwrap();
-        assert_eq!(load_collection_config(Path::new(&path)).unwrap().version, 2);
+        assert_eq!(load_collection_config(Path::new(&path)).unwrap().version, 1);
     }
 
     #[test]
