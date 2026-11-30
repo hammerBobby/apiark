@@ -327,11 +327,10 @@ export function CollectionTree({
                     flat={flat}
                     style={{
                       position: "absolute",
-                      top: 0,
+                      top: virtualRow.start,
                       left: 0,
                       width: "100%",
                       height: `${virtualRow.size}px`,
-                      transform: `translateY(${virtualRow.start}px)`,
                     }}
                   />
                 );
@@ -354,11 +353,10 @@ export function CollectionTree({
                   flat={flat}
                   style={{
                     position: "absolute",
-                    top: 0,
+                    top: virtualRow.start,
                     left: 0,
                     width: "100%",
                     height: `${virtualRow.size}px`,
-                    transform: `translateY(${virtualRow.start}px)`,
                   }}
                 />
               );
@@ -396,7 +394,10 @@ function VirtualRow({ flat, style }: { flat: FlatNode; style: React.CSSPropertie
 
   const dndStyle: React.CSSProperties = {
     ...style,
-    transform: CSS.Transform.toString(transform) || style.transform as string,
+    // Virtual rows are positioned with `top`, so transform is reserved for
+    // dnd-kit's drag offset. Previously this overwrote the row's translateY
+    // and collapsed all rows onto top:0 during a drag.
+    transform: CSS.Transform.toString(transform) ?? undefined,
     transition,
     opacity: isDragging ? 0.5 : 1,
   };
