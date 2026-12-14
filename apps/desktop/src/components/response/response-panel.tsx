@@ -14,15 +14,16 @@ import type { ConsoleEntry } from "@apiark/types";
 import { TimingPanel } from "./timing-panel";
 import { CodeEditor } from "@/components/ui/code-editor";
 import type { KeyValuePair } from "@apiark/types";
+import { responseStatusTone } from "@/styles/tokens";
 
 type ResponseTab = "body" | "headers" | "cookies" | "tests" | "timing" | "console" | "code";
+type BodyView = "pretty" | "raw";
 
-function statusColor(status: number): string {
-  if (status < 200) return "text-blue-400";
-  if (status < 300) return "text-green-500";
-  if (status < 400) return "text-yellow-500";
-  if (status < 500) return "text-red-400";
-  return "text-red-500";
+function getContentTypeFromHeaders(headers: KeyValuePair[]): string {
+  return headers
+    .find((h) => h.key.toLowerCase() === "content-type")
+    ?.value?.split(";")[0]
+    .trim() || "text/plain";
 }
 
 function formatSize(bytes: number): string {
@@ -35,19 +36,30 @@ export function ResponsePanel() {
   const { t } = useTranslation();
   const tab = useActiveTab();
   const [activeTab, setActiveTab] = useState<ResponseTab>("body");
+  const [bodyView, setBodyView] = useState<BodyView>("pretty");
 
   const testResults = tab?.testResults ?? [];
   const assertionResults = tab?.assertionResults ?? [];
+  const response = tab?.response ?? null;
 
   const failedCount = useMemo(
     () => (testResults.filter((t) => !t.passed).length) +
       (assertionResults.filter((a) => !a.passed).length),
     [testResults, assertionResults],
   );
+  const language = useMemo(
+    () => getLanguageFromHeaders(response?.headers ?? []),
+    [response?.headers],
+  );
+  const formattedBody = useMemo(
+    () => (response ? tryFormatBody(response.body, language) : ""),
+    [response, language],
+  );
+  const bodyForView = bodyView === "pretty" ? formattedBody : response?.body ?? "";
 
   if (!tab) return null;
 
-  const { response, error, loading, consoleOutput } = tab;
+  const { error, loading, consoleOutput } = tab;
 
   const hasTestResults = testResults.length > 0 || assertionResults.length > 0;
 
@@ -97,16 +109,25 @@ export function ResponsePanel() {
         consoleCount={consoleOutput.length}
       />
 
-      {/* Status bar — below tabs, always visible when response exists */}
+      {/* Response summary — standalone status card */}
       {response && (
-        <div className="flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-1.5" role="status" aria-live="polite">
-          <span className={`text-sm font-semibold animate-status-pulse ${statusColor(response.status)}`} aria-label={`Response: ${response.status} ${response.statusText}, ${response.status < 300 ? "success" : response.status < 400 ? "redirect" : response.status < 500 ? "client error" : "server error"}`}>
-            {response.status} {response.statusText}
-          </span>
-          <span className="text-xs text-[var(--color-text-muted)]">{response.timeMs}ms</span>
-          <span className="text-xs text-[var(--color-text-muted)]">
-            {formatSize(response.sizeBytes)}
-          </span>
+        <div
+          className={`mx-3 mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2 shadow-sm animate-fade-in animate-status-pulse status-tone-${responseStatusTone(response.status)}`}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="flex items-center gap-2 text-sm font-semibold">
+              <span className="h-2 w-2 rounded-full bg-current" aria-hidden="true" />
+              {response.status} {response.statusText}
+            </span>
+            <span className="text-xs opacity-80">· {response.timeMs}ms</span>
+            <span className="text-xs opacity-80">· {formatSize(response.sizeBytes)}</span>
+            <span className="max-w-[180px] truncate rounded bg-[var(--color-elevated)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--color-text-muted)]">
+              {getContentTypeFromHeaders(response.headers)}
+            </span>
+          </div>
+          {activeTab === "body" && <ResponseBodyActions body={bodyForView} />}
         </div>
       )}
 
@@ -123,7 +144,7 @@ export function ResponsePanel() {
       {activeTab === "code" && <CodeGenerationPanel />}
 
       {activeTab === "tests" && (
-        <div className="flex-1 overflow-auto p-3">
+        <div className="flex-1 overflow-auto p-4">
           <TestResultsPanel
             testResults={testResults}
             assertionResults={assertionResults}
@@ -132,34 +153,46 @@ export function ResponsePanel() {
       )}
 
       {activeTab === "console" && (
-        <div className="flex-1 overflow-auto p-3">
+        <div className="flex-1 overflow-auto p-4">
           <ConsolePanel entries={consoleOutput} />
         </div>
       )}
 
       {response && (
-        <div className={`flex-1 animate-fade-in ${activeTab === "body" ? "flex min-h-0 flex-col p-3 pb-0" : "overflow-auto p-3"}`}>
-        {activeTab === "body" && (() => {
-          const language = getLanguageFromHeaders(response.headers);
-          const formattedBody = tryFormatBody(response.body, language);
-          return (
-            <>
-              <ResponseBodyActions body={formattedBody} />
-              {response.truncated && <TruncationBanner response={response} />}
-              <div className="min-h-0 flex-1">
-                <CodeEditor
-                  value={formattedBody}
-                  onChange={() => {}}
-                  language={language}
-                  height="100%"
-                  readOnly
-                  lineNumbers={false}
-                  minimap={false}
-                />
+        <div className={`flex-1 animate-fade-in ${activeTab === "body" ? "flex min-h-0 flex-col p-4" : "overflow-auto p-4"}`}>
+        {activeTab === "body" && (
+          <>
+            {response.truncated && <TruncationBanner response={response} />}
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <div className="segmented-control" role="group" aria-label={t("response.body")}>
+                {(["pretty", "raw"] as BodyView[]).map((view) => (
+                  <button
+                    key={view}
+                    type="button"
+                    data-active={bodyView === view}
+                    onClick={() => setBodyView(view)}
+                  >
+                    {t(view === "pretty" ? "response.pretty" : "response.raw")}
+                  </button>
+                ))}
               </div>
-            </>
-          );
-        })()}
+              <span className="rounded-md bg-[var(--color-elevated)] px-2 py-0.5 text-[11px] font-semibold uppercase text-[var(--color-text-muted)]">
+                {language}
+              </span>
+            </div>
+            <div className="min-h-0 flex-1">
+              <CodeEditor
+                value={bodyForView}
+                onChange={() => {}}
+                language={language}
+                height="100%"
+                readOnly
+                lineNumbers={bodyView === "pretty"}
+                minimap={false}
+              />
+            </div>
+          </>
+        )}
 
         {activeTab === "headers" && (
           <table className="w-full text-sm">
@@ -255,18 +288,18 @@ function ResponseBodyActions({ body }: { body: string }) {
   };
 
   return (
-    <div className="mb-2 flex gap-1">
+    <div className="flex flex-wrap items-center gap-1">
       <button
         onClick={handleCopy}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+        className="action-btn action-btn-sm action-btn-accent"
         title={t("response.copy")}
       >
-        {copied ? <Check className="h-3 w-3 text-green-500" /> : <ClipboardCopy className="h-3 w-3" />}
+        {copied ? <Check className="h-3 w-3 text-[var(--color-success)]" /> : <ClipboardCopy className="h-3 w-3" />}
         {copied ? t("response.copied") : t("response.copy")}
       </button>
       <button
         onClick={handleSave}
-        className="flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+        className="action-btn action-btn-sm action-btn-subtle"
         title={t("response.saveToFile")}
       >
         <Download className="h-3 w-3" />
@@ -280,7 +313,7 @@ function ResponseBodyActions({ body }: { body: string }) {
                 saveSnapshot(tab.name || "Response", tab.response);
               }
             }}
-            className="flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+            className="action-btn action-btn-sm action-btn-subtle"
             title={t("response.saveForDiff")}
           >
             <BookmarkPlus className="h-3 w-3" />
@@ -288,7 +321,7 @@ function ResponseBodyActions({ body }: { body: string }) {
           </button>
           <button
             onClick={openDiff}
-            className="flex items-center gap-1 rounded px-2 py-1 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+            className="action-btn action-btn-sm action-btn-subtle"
             title={t("response.compare")}
           >
             <ArrowLeftRight className="h-3 w-3" />
@@ -334,31 +367,31 @@ function ResponseTabs({
         <button
           key={tabId}
           onClick={() => setActiveTab(tabId)}
-          className={`shrink-0 whitespace-nowrap px-4 py-2 text-sm transition-colors ${
+          className={`shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-[13px] font-medium transition-colors ${
             activeTab === tabId
-              ? "border-b-2 border-blue-500 text-[var(--color-text-primary)]"
-              : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+              ? "rounded-t-md border-[var(--color-accent)] bg-[var(--color-card)] text-[var(--color-accent)]"
+              : "border-transparent bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
           }`}
         >
           {t(TAB_LABEL_KEYS[tabId])}
           {tabId === "headers" && response && (
-            <span className="ml-1 text-xs text-[var(--color-text-dimmed)]">
-              ({response.headers.length})
+            <span className="ml-1.5 rounded-full bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+              {response.headers.length}
             </span>
           )}
           {tabId === "cookies" && response && response.cookies.length > 0 && (
-            <span className="ml-1 text-xs text-[var(--color-text-dimmed)]">
-              ({response.cookies.length})
+            <span className="ml-1.5 rounded-full bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+              {response.cookies.length}
             </span>
           )}
           {tabId === "tests" && hasTestResults && (
-            <span className={`ml-1 text-xs ${failedCount > 0 ? "text-red-400" : "text-green-500"}`}>
+            <span className={`ml-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${failedCount > 0 ? "bg-[var(--color-error)]/10 text-[var(--color-error)]" : "bg-[var(--color-success)]/10 text-[var(--color-success)]"}`}>
               {failedCount > 0 ? `${failedCount} fail` : "pass"}
             </span>
           )}
           {tabId === "console" && consoleCount > 0 && (
-            <span className="ml-1 text-xs text-[var(--color-text-dimmed)]">
-              ({consoleCount})
+            <span className="ml-1.5 rounded-full bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+              {consoleCount}
             </span>
           )}
         </button>
@@ -449,11 +482,7 @@ function tryFormatBody(body: string, language: string): string {
 }
 
 function getLanguageFromHeaders(headers: KeyValuePair[]): string {
-  const contentType = headers
-    .find((h) => h.key.toLowerCase() === "content-type")
-    ?.value?.toLowerCase()
-    .split(";")[0]
-    .trim();
+  const contentType = getContentTypeFromHeaders(headers).toLowerCase();
 
   if (!contentType) return "plaintext";
   if (contentType.includes("json")) return "json";

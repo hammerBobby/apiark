@@ -43,6 +43,8 @@ export const COMMON_HEADERS = [
 interface KeyValueEditorProps {
   pairs: KeyValuePair[];
   onChange: (pairs: KeyValuePair[]) => void;
+  /** Optional section title rendered above the table. */
+  title?: string;
   keyPlaceholder?: string;
   valuePlaceholder?: string;
   /** Optional suggestions for the key column (e.g. COMMON_HEADERS). */
@@ -52,6 +54,7 @@ interface KeyValueEditorProps {
 export function KeyValueEditor({
   pairs,
   onChange,
+  title,
   keyPlaceholder = "Key",
   valuePlaceholder = "Value",
   keySuggestions,
@@ -108,63 +111,78 @@ export function KeyValueEditor({
     focusKeyById(targetId);
   };
 
+  const filledCount = pairs.filter((pair) => pair.key).length;
+
   return (
-    <div className="space-y-1">
-      {/* Header row */}
-      <div className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 px-1 text-xs text-[var(--color-text-muted)]">
-        <span className="w-5" />
-        <span>{keyPlaceholder}</span>
-        <span>{valuePlaceholder}</span>
-        <span className="w-7" />
-      </div>
-
-      {/* Rows */}
-      {pairs.map((pair, index) => (
-        <div
-          key={pair.id}
-          className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 px-1"
-        >
-          <input
-            type="checkbox"
-            checked={pair.enabled}
-            onChange={(e) => update(index, "enabled", e.target.checked)}
-            className="h-4 w-4 accent-blue-500"
-          />
-          <KeyInput
-            id={pair.id}
-            value={pair.key}
-            suggestions={keySuggestions ?? []}
-            otherKeys={pairs
-              .filter((_, i) => i !== index)
-              .map((p) => p.key.toLowerCase())}
-            placeholder={keyPlaceholder}
-            onChange={(v) => update(index, "key", v)}
-          />
-          <input
-            type="text"
-            data-kv-id={pair.id}
-            value={pair.value}
-            onChange={(e) => update(index, "value", e.target.value)}
-            onKeyDown={(e) => handleValueTab(index, e)}
-            placeholder={valuePlaceholder}
-            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-blue-500"
-          />
-          <button
-            onClick={() => removeRow(index)}
-            className="rounded p-1 text-[var(--color-text-muted)] hover:bg-[var(--color-border)] hover:text-red-400"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+    <div className="overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] shadow-sm">
+      {title && (
+        <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface)] px-3 py-2">
+          <span className="text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+            {title}
+          </span>
+          <span className="rounded-full bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+            {filledCount}
+          </span>
         </div>
-      ))}
+      )}
 
-      {/* Add row button */}
-      <button
-        onClick={addRow}
-        className="flex items-center gap-1 px-1 pt-1 text-xs text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
-      >
-        <Plus className="h-3 w-3" /> Add
-      </button>
+      <div className="space-y-1 p-2">
+        {/* Header row */}
+        <div className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 rounded-md bg-[var(--color-surface)] px-2 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+          <span className="w-5" />
+          <span>{keyPlaceholder}</span>
+          <span>{valuePlaceholder}</span>
+          <span className="w-7" />
+        </div>
+
+        {/* Rows */}
+        {pairs.map((pair, index) => (
+          <div
+            key={pair.id}
+            className="grid grid-cols-[auto_1fr_1fr_auto] items-center gap-2 rounded-md px-2 py-0.5 transition-colors hover:bg-[var(--color-card-hover)]"
+          >
+            <input
+              type="checkbox"
+              checked={pair.enabled}
+              onChange={(e) => update(index, "enabled", e.target.checked)}
+              className="h-4 w-4 accent-[var(--color-accent)]"
+            />
+            <KeyInput
+              id={pair.id}
+              value={pair.key}
+              suggestions={keySuggestions ?? []}
+              otherKeys={pairs
+                .filter((_, i) => i !== index)
+                .map((p) => p.key.toLowerCase())}
+              placeholder={keyPlaceholder}
+              onChange={(v) => update(index, "key", v)}
+            />
+            <input
+              type="text"
+              data-kv-id={pair.id}
+              value={pair.value}
+              onChange={(e) => update(index, "value", e.target.value)}
+              onKeyDown={(e) => handleValueTab(index, e)}
+              placeholder={valuePlaceholder}
+              className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
+            />
+            <button
+              onClick={() => removeRow(index)}
+              className="rounded p-1 text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-error)]/10 hover:text-[var(--color-error)]"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        ))}
+
+        {/* Add row button */}
+        <button
+          onClick={addRow}
+          className="flex items-center gap-1 rounded-md border border-dashed border-[var(--color-border)] px-2 py-1 text-xs text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-accent)]/50 hover:bg-[var(--color-accent-glow)] hover:text-[var(--color-accent)]"
+        >
+          <Plus className="h-3 w-3" /> Add
+        </button>
+      </div>
     </div>
   );
 }
@@ -270,7 +288,7 @@ function KeyInput({
           setOpen(true);
         }}
         onKeyDown={onKeyDown}
-        className="w-full rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-blue-500"
+        className="w-full rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
       />
       {show && (
         <ul className="absolute left-0 right-0 z-30 mt-1 max-h-56 overflow-auto rounded border border-[var(--color-border)] bg-[var(--color-surface)] py-1 shadow-lg">

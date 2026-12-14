@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import type { CollectionNode, CollectionDefaults, HttpMethod } from "@apiark/types";
+import type { CollectionNode, CollectionDefaults } from "@apiark/types";
 import { useCollectionStore } from "@/stores/collection-store";
 import { useTabStore } from "@/stores/tab-store";
 import { useMockStore } from "@/stores/mock-store";
@@ -56,19 +56,19 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { methodBadgeClass } from "@/styles/tokens";
 
 // Global event to ensure only one context menu is open at a time
 const CLOSE_ALL_MENUS = "collection-tree:close-all-menus";
 
-const METHOD_COLORS: Record<HttpMethod, string> = {
-  GET: "text-green-500",
-  POST: "text-yellow-500",
-  PUT: "text-blue-500",
-  PATCH: "text-purple-500",
-  DELETE: "text-red-500",
-  HEAD: "text-cyan-500",
-  OPTIONS: "text-gray-500",
-};
+function nodeMethodLabel(node: CollectionNode): string {
+  if (node.type !== "request" && node.type !== "case") return "";
+  if (node.protocol === "graphql" || (node.type === "request" && node.isGraphql)) return "GQL";
+  if (node.protocol === "websocket") return "WS";
+  if (node.protocol === "sse") return "SSE";
+  if (node.protocol === "grpc") return "gRPC";
+  return node.method;
+}
 
 // ── Flat node type for virtualization ──
 
@@ -425,7 +425,15 @@ function TreeNodeRow({
   const { node, depth, collectionPath, collectionName } = flat;
   const { expandedPaths, toggleExpand, createRequest, createFolder, deleteItem, renameItem, renameCase, deleteCase, saveCase, refreshCollection } =
     useCollectionStore();
-  const { openTab, openCaseTab } = useTabStore();
+  const { openTab, openCaseTab, tabs, activeTabId } = useTabStore();
+  const isActive = useMemo(
+    () => tabs.some((tab) =>
+      tab.id === activeTabId &&
+      tab.filePath === node.path &&
+      (node.type === "case" ? tab.caseName === node.name : !tab.caseName),
+    ),
+    [tabs, activeTabId, node.path, node.name, node.type],
+  );
   const [contextMenu, setContextMenu] = useState<{ x: number; y: number } | null>(null);
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
@@ -437,6 +445,7 @@ function TreeNodeRow({
   const [deleteCollectionConfirm, setDeleteCollectionConfirm] = useState(false);
 
   const isExpanded = expandedPaths.has(node.path);
+  const methodLabel = nodeMethodLabel(node);
 
   // Close this menu when another node opens its menu
   useEffect(() => {
@@ -657,10 +666,15 @@ function TreeNodeRow({
     return (
       <>
         <div
-          className="group relative flex w-full items-center gap-1.5 rounded px-2 py-1 text-sm hover:bg-[var(--color-elevated)]"
+          className={`group relative flex w-full items-center gap-1.5 rounded px-2 py-1 text-sm transition-colors ${
+            isActive ? "bg-[var(--color-accent-glow)]" : "hover:bg-[var(--color-elevated)]"
+          }`}
           style={{ paddingLeft: `${depth * 16 + 30}px` }}
           onContextMenu={handleContextMenu}
         >
+          {isActive && (
+            <span aria-hidden className="absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-[var(--color-accent)]" />
+          )}
           {/* Tree connector: links the case back to its parent request */}
           <span
             aria-hidden
@@ -706,10 +720,15 @@ function TreeNodeRow({
     return (
       <>
         <div
-          className="group relative flex w-full items-center gap-1.5 rounded px-2 py-1 text-sm hover:bg-[var(--color-elevated)]"
+          className={`group relative flex w-full items-center gap-1.5 rounded-md px-2 py-1 text-sm transition-colors ${
+            isActive ? "bg-[var(--color-accent-glow)]" : "hover:bg-[var(--color-elevated)]"
+          }`}
           style={{ paddingLeft: `${depth * 16 + 8}px` }}
           onContextMenu={handleContextMenu}
         >
+          {isActive && (
+            <span aria-hidden className="absolute bottom-1 left-0 top-1 w-[3px] rounded-full bg-[var(--color-accent)]" />
+          )}
           <span
             className="shrink-0 cursor-grab opacity-0 group-hover:opacity-50 hover:!opacity-100"
             {...dragHandleProps}
@@ -741,13 +760,14 @@ function TreeNodeRow({
                 if (e.key === "Enter") submitRename();
                 if (e.key === "Escape") setRenaming(false);
               }}
-              className="min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-1 text-sm text-[var(--color-text-primary)] outline-none ring-1 ring-blue-500"
+              className="min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-1 text-sm text-[var(--color-text-primary)] outline-none ring-1 ring-[var(--color-accent)]"
             />
           ) : (
             <>
               <span
                 className="flex-1 cursor-pointer truncate text-[var(--color-text-secondary)]"
                 onClick={() => openTab(node.path, collectionPath)}
+                title={node.name}
               >
                 {node.name}
                 {(node.cases?.length ?? 0) > 0 && (
@@ -757,20 +777,8 @@ function TreeNodeRow({
                 )}
               </span>
               {/* Method tag pinned to the right edge */}
-              <span
-                className={`ml-auto w-9 shrink-0 text-right text-[10px] font-bold ${
-                  node.protocol === "graphql" || node.isGraphql ? "text-violet-400"
-                  : node.protocol === "websocket" ? "text-cyan-400"
-                  : node.protocol === "sse" ? "text-orange-400"
-                  : node.protocol === "grpc" ? "text-green-400"
-                  : METHOD_COLORS[node.method]
-                }`}
-              >
-                {node.protocol === "graphql" || node.isGraphql ? "GQL"
-                  : node.protocol === "websocket" ? "WS"
-                  : node.protocol === "sse" ? "SSE"
-                  : node.protocol === "grpc" ? "gRPC"
-                  : node.method}
+              <span className={`ml-auto shrink-0 ${methodBadgeClass(methodLabel)}`} title={methodLabel}>
+                {methodLabel}
               </span>
             </>
           )}
@@ -846,7 +854,7 @@ function TreeNodeRow({
               if (e.key === "Enter") submitRename();
               if (e.key === "Escape") setRenaming(false);
             }}
-            className="min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-1 text-sm text-[var(--color-text-primary)] outline-none ring-1 ring-blue-500"
+            className="min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-1 text-sm text-[var(--color-text-primary)] outline-none ring-1 ring-[var(--color-accent)]"
             onClick={(e) => e.stopPropagation()}
           />
         ) : (

@@ -118,17 +118,17 @@
    ═══════════════════════════════════════════ */
 
 [data-theme="light"] {
-  --color-bg: #f8f9fc;
-  --color-surface: #f0f1f5;
-  --color-elevated: #e4e6ed;
-  --color-border: #d1d5e0;
+  --color-bg: #ffffff;
+  --color-surface: #f8fafc;
+  --color-elevated: #f1f5f9;
+  --color-border: #dbe3ee;
   --color-text-primary: #111827;
   --color-text-secondary: #374151;
   --color-text-muted: #6b7280;
   --color-text-dimmed: #9ca3af;
-  --color-activity-bar: #e8eaf0;
+  --color-activity-bar: #eef2f7;
   --color-card: #ffffff;
-  --color-card-hover: #f5f6fa;
+  --color-card-hover: #f8fafc;
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-error: #ef4444;
@@ -155,6 +155,291 @@
   --color-warning: #eab308;
   --color-error: #ef4444;
   color-scheme: dark;
+}
+
+/* ═══════════════════════════════════════════
+   SEMANTIC METHOD & STATUS TONES
+   ═══════════════════════════════════════════ */
+
+:root {
+  --method-get: #047857;
+  --method-get-soft: rgba(16, 185, 129, 0.12);
+  --method-get-border: rgba(16, 185, 129, 0.28);
+  --method-post: #b45309;
+  --method-post-soft: rgba(245, 158, 11, 0.12);
+  --method-post-border: rgba(245, 158, 11, 0.28);
+  --method-put: #2563eb;
+  --method-put-soft: rgba(59, 130, 246, 0.12);
+  --method-put-border: rgba(59, 130, 246, 0.28);
+  --method-patch: #7c3aed;
+  --method-patch-soft: rgba(139, 92, 246, 0.12);
+  --method-patch-border: rgba(139, 92, 246, 0.28);
+  --method-delete: #dc2626;
+  --method-delete-soft: rgba(239, 68, 68, 0.12);
+  --method-delete-border: rgba(239, 68, 68, 0.28);
+  --method-head: #0891b2;
+  --method-head-soft: rgba(6, 182, 212, 0.12);
+  --method-head-border: rgba(6, 182, 212, 0.28);
+  --method-options: #4b5563;
+  --method-options-soft: rgba(107, 114, 128, 0.12);
+  --method-options-border: rgba(107, 114, 128, 0.28);
+  --method-graphql: #7c3aed;
+  --method-graphql-soft: rgba(139, 92, 246, 0.12);
+  --method-graphql-border: rgba(139, 92, 246, 0.28);
+  --method-websocket: #0891b2;
+  --method-websocket-soft: rgba(6, 182, 212, 0.12);
+  --method-websocket-border: rgba(6, 182, 212, 0.28);
+  --method-sse: #ea580c;
+  --method-sse-soft: rgba(249, 115, 22, 0.12);
+  --method-sse-border: rgba(249, 115, 22, 0.28);
+  --method-grpc: #059669;
+  --method-grpc-soft: rgba(16, 185, 129, 0.12);
+  --method-grpc-border: rgba(16, 185, 129, 0.28);
+  --method-mqtt: #9333ea;
+  --method-mqtt-soft: rgba(168, 85, 247, 0.12);
+  --method-mqtt-border: rgba(168, 85, 247, 0.28);
+  --method-socketio: #db2777;
+  --method-socketio-soft: rgba(236, 72, 153, 0.12);
+  --method-socketio-border: rgba(236, 72, 153, 0.28);
+
+  --status-info: #2563eb;
+  --status-info-soft: rgba(59, 130, 246, 0.1);
+  --status-info-border: rgba(59, 130, 246, 0.24);
+  --status-success: #047857;
+  --status-success-soft: rgba(16, 185, 129, 0.1);
+  --status-success-border: rgba(16, 185, 129, 0.24);
+  --status-warning: #b45309;
+  --status-warning-soft: rgba(245, 158, 11, 0.1);
+  --status-warning-border: rgba(245, 158, 11, 0.24);
+  --status-error: #dc2626;
+  --status-error-soft: rgba(239, 68, 68, 0.1);
+  --status-error-border: rgba(239, 68, 68, 0.24);
+}
+
+[data-theme="dark"],
+[data-theme="black"] {
+  --method-get: #34d399;
+  --method-post: #fbbf24;
+  --method-put: #60a5fa;
+  --method-patch: #a78bfa;
+  --method-delete: #f87171;
+  --method-head: #22d3ee;
+  --method-options: #9ca3af;
+  --method-graphql: #a78bfa;
+  --method-websocket: #22d3ee;
+  --method-sse: #fb923c;
+  --method-grpc: #34d399;
+  --method-mqtt: #c084fc;
+  --method-socketio: #f472b6;
+
+  --status-info: #60a5fa;
+  --status-success: #34d399;
+  --status-warning: #fbbf24;
+  --status-error: #f87171;
+}
+
+.method-pill,
+.method-select {
+  --method-color: var(--color-text-muted);
+  --method-bg: var(--color-elevated);
+  --method-border: var(--color-border);
+  border: 1px solid var(--method-border);
+  background: var(--method-bg);
+  color: var(--method-color);
+}
+
+.method-get { --method-color: var(--method-get); --method-bg: var(--method-get-soft); --method-border: var(--method-get-border); }
+.method-post { --method-color: var(--method-post); --method-bg: var(--method-post-soft); --method-border: var(--method-post-border); }
+.method-put { --method-color: var(--method-put); --method-bg: var(--method-put-soft); --method-border: var(--method-put-border); }
+.method-patch { --method-color: var(--method-patch); --method-bg: var(--method-patch-soft); --method-border: var(--method-patch-border); }
+.method-delete { --method-color: var(--method-delete); --method-bg: var(--method-delete-soft); --method-border: var(--method-delete-border); }
+.method-head { --method-color: var(--method-head); --method-bg: var(--method-head-soft); --method-border: var(--method-head-border); }
+.method-options { --method-color: var(--method-options); --method-bg: var(--method-options-soft); --method-border: var(--method-options-border); }
+.method-graphql { --method-color: var(--method-graphql); --method-bg: var(--method-graphql-soft); --method-border: var(--method-graphql-border); }
+.method-websocket { --method-color: var(--method-websocket); --method-bg: var(--method-websocket-soft); --method-border: var(--method-websocket-border); }
+.method-sse { --method-color: var(--method-sse); --method-bg: var(--method-sse-soft); --method-border: var(--method-sse-border); }
+.method-grpc { --method-color: var(--method-grpc); --method-bg: var(--method-grpc-soft); --method-border: var(--method-grpc-border); }
+.method-mqtt { --method-color: var(--method-mqtt); --method-bg: var(--method-mqtt-soft); --method-border: var(--method-mqtt-border); }
+.method-socketio { --method-color: var(--method-socketio); --method-bg: var(--method-socketio-soft); --method-border: var(--method-socketio-border); }
+
+.method-pill {
+  display: inline-flex;
+  min-width: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  padding: 1px 5px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  letter-spacing: 0.02em;
+}
+
+.method-select {
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+}
+
+.status-tone-info { color: var(--status-info); background: var(--status-info-soft); border-color: var(--status-info-border); }
+.status-tone-success { color: var(--status-success); background: var(--status-success-soft); border-color: var(--status-success-border); }
+.status-tone-warning { color: var(--status-warning); background: var(--status-warning-soft); border-color: var(--status-warning-border); }
+.status-tone-error { color: var(--status-error); background: var(--status-error-soft); border-color: var(--status-error-border); }
+
+/* Unified action buttons — one geometry, four clear emphasis levels */
+.action-btn {
+  display: inline-flex;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.action-btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.action-btn-sm {
+  height: 28px;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 0 10px;
+  font-size: 11px;
+}
+
+.action-btn-wide {
+  padding: 0 20px;
+}
+
+.action-btn-icon {
+  width: 32px;
+  padding: 0;
+}
+
+.action-btn-sm.action-btn-icon {
+  width: 28px;
+}
+
+.action-btn-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+
+.action-btn-primary:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent-hover);
+}
+
+.action-btn-secondary {
+  border-color: var(--color-border);
+  background: var(--color-card);
+  color: var(--color-text-secondary);
+}
+
+.action-btn-secondary:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-glow);
+  color: var(--color-accent);
+}
+
+.action-btn-accent {
+  border-color: var(--color-accent);
+  background: var(--color-accent-glow);
+  color: var(--color-accent);
+}
+
+.action-btn-accent:hover:not(:disabled) {
+  border-color: var(--color-accent-hover);
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+.action-btn-subtle {
+  border-color: var(--color-border);
+  background: transparent;
+  color: var(--color-text-muted);
+}
+
+.action-btn-subtle:hover:not(:disabled) {
+  border-color: var(--color-accent);
+  background: var(--color-accent-glow);
+  color: var(--color-accent);
+}
+
+.action-btn-group {
+  display: inline-flex;
+  align-items: stretch;
+}
+
+.action-btn-group > .action-btn:first-child:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.action-btn-group > .action-btn:last-child:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+.action-btn-group > .action-btn + .action-btn {
+  margin-left: -1px;
+}
+
+.action-btn-group-primary > .action-btn + .action-btn {
+  margin-left: 0;
+  border-left-color: rgba(255, 255, 255, 0.24);
+}
+
+.action-btn-group-accent > .action-btn + .action-btn {
+  margin-left: 0;
+  border-left-color: var(--color-accent);
+}
+
+.segmented-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-surface);
+  padding: 2px;
+}
+
+.segmented-control button {
+  border-radius: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  transition: color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+}
+
+.segmented-control button:hover {
+  color: var(--color-text-primary);
+}
+
+.segmented-control button[data-active="true"] {
+  background: var(--color-card);
+  color: var(--color-accent);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
 }
 
 /* Dark theme accent adjustments — lighter hover for visibility */

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useCollectionStore } from "@/stores/collection-store";
 import { CollectionTree } from "@/components/collection/collection-tree";
@@ -23,6 +23,14 @@ interface SidePanelProps {
   onOpenMonitor?: () => void;
   onOpenDocs?: () => void;
   onOpenImport?: () => void;
+}
+
+function countRequests(node: CollectionNode): number {
+  if (node.type === "request") return 1;
+  if (node.type === "collection" || node.type === "folder") {
+    return node.children.reduce((total, child) => total + countRequests(child), 0);
+  }
+  return 0;
 }
 
 export function SidePanel({
@@ -238,27 +246,27 @@ function CollectionsPanel({ onOpenImport }: { onOpenImport?: () => void }) {
               </div>
             </>
           )}
-          <div className="mx-1 mt-2 flex flex-wrap gap-1.5">
+          <div className="mx-1 mt-2 flex flex-wrap gap-1.5 border-t border-[var(--color-border)] pt-2">
             <button
               onClick={() => setNewCollectionOpen(true)}
-              className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm text-[var(--color-text-dimmed)] transition-colors hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+              className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-accent-glow)] hover:text-[var(--color-accent)]"
             >
-              <FolderPlus className="h-4 w-4" />
+              <FolderPlus className="h-3.5 w-3.5" />
               {t("sidebar.new")}
             </button>
             <button
               onClick={handleOpenFolder}
-              className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm text-[var(--color-text-dimmed)] transition-colors hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+              className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-accent-glow)] hover:text-[var(--color-accent)]"
             >
-              <FolderOpen className="h-4 w-4" />
+              <FolderOpen className="h-3.5 w-3.5" />
               {t("sidebar.open")}
             </button>
             {onOpenImport && (
               <button
                 onClick={onOpenImport}
-                className="flex items-center gap-1.5 rounded-md px-2.5 py-2 text-sm text-[var(--color-text-dimmed)] transition-colors hover:bg-[var(--color-elevated)] hover:text-[var(--color-text-secondary)]"
+                className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-card)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-accent-glow)] hover:text-[var(--color-accent)]"
               >
-                <Upload className="h-4 w-4" />
+                <Upload className="h-3.5 w-3.5" />
                 {t("sidebar.import")}
               </button>
             )}
@@ -466,6 +474,7 @@ function CollectionHeader({
   const isExpanded = expandedPaths.has(collection.path);
   const [renaming, setRenaming] = useState(false);
   const [renameValue, setRenameValue] = useState("");
+  const requestCount = useMemo(() => countRequests(collection), [collection]);
 
   const handleRename = () => {
     setRenameValue(collection.name);
@@ -489,7 +498,7 @@ function CollectionHeader({
       <button
         onClick={() => toggleExpand(collection.path)}
         onContextMenu={onContextMenu}
-        className="group flex w-full items-center gap-1.5 rounded bg-[var(--color-accent-glow)] px-2 py-1 text-left text-sm hover:bg-[var(--color-accent-glow)]"
+        className="group flex w-full items-center gap-2 rounded-md bg-[var(--color-accent-glow)] px-2 py-1.5 text-left text-sm transition-colors hover:bg-[var(--color-accent-glow)]"
       >
         {isExpanded ? (
           <ChevronDown className="h-3.5 w-3.5 shrink-0 text-[var(--color-text-muted)]" />
@@ -511,11 +520,16 @@ function CollectionHeader({
               if (e.key === "Enter") submitRename();
               if (e.key === "Escape") setRenaming(false);
             }}
-            className="min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-1 text-sm text-[var(--color-text-primary)] outline-none ring-1 ring-blue-500"
+            className="min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-1 text-sm text-[var(--color-text-primary)] outline-none ring-1 ring-[var(--color-accent)]"
             onClick={(e) => e.stopPropagation()}
           />
         ) : (
           <span className="flex-1 truncate font-semibold text-[var(--color-text-primary)]">{collection.name}</span>
+        )}
+        {!renaming && (
+          <span className="ml-auto rounded-full bg-[var(--color-card)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+            {requestCount}
+          </span>
         )}
         {!renaming && (
           <span className="flex shrink-0 items-center gap-0.5 opacity-0 group-hover:opacity-100">

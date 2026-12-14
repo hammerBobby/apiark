@@ -1,8 +1,9 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { HttpMethod, Tab } from "@apiark/types";
+import type { Tab } from "@apiark/types";
+import { methodBadgeClass } from "@/styles/tokens";
 import { useTabStore } from "@/stores/tab-store";
-import { Plus, X, Globe, Zap, Radio, ChevronDown, Pin, Save, Terminal } from "lucide-react";
+import { Plus, X, Globe, Zap, Radio, ChevronDown, Pin, Save, Terminal, type LucideIcon } from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -18,40 +19,19 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 
-const METHOD_COLORS: Record<HttpMethod, string> = {
-  GET: "bg-emerald-500/15 text-emerald-400",
-  POST: "bg-amber-500/15 text-amber-400",
-  PUT: "bg-blue-500/15 text-blue-400",
-  PATCH: "bg-purple-500/15 text-purple-400",
-  DELETE: "bg-red-500/15 text-red-400",
-  HEAD: "bg-cyan-500/15 text-cyan-400",
-  OPTIONS: "bg-gray-500/15 text-gray-400",
-};
-
 function TabBadge({ tab }: { tab: Tab }) {
-  const badges: Record<string, { bg: string; label: string }> = {
-    graphql: { bg: "bg-violet-500/15 text-violet-400", label: "GQL" },
-    websocket: { bg: "bg-cyan-500/15 text-cyan-400", label: "WS" },
-    sse: { bg: "bg-orange-500/15 text-orange-400", label: "SSE" },
-    grpc: { bg: "bg-emerald-500/15 text-emerald-400", label: "gRPC" },
-    mqtt: { bg: "bg-purple-500/15 text-purple-400", label: "MQTT" },
-    socketio: { bg: "bg-pink-500/15 text-pink-400", label: "SIO" },
+  const protocolLabels: Record<string, string> = {
+    graphql: "GQL",
+    websocket: "WS",
+    sse: "SSE",
+    grpc: "gRPC",
+    mqtt: "MQTT",
+    socketio: "SIO",
   };
 
-  if (tab.protocol !== "http") {
-    const badge = badges[tab.protocol];
-    return (
-      <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${badge?.bg ?? ""}`}>
-        {badge?.label ?? tab.protocol}
-      </span>
-    );
-  }
+  const label = tab.protocol === "http" ? tab.method : protocolLabels[tab.protocol] ?? tab.protocol.toUpperCase();
 
-  return (
-    <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${METHOD_COLORS[tab.method]}`}>
-      {tab.method}
-    </span>
-  );
+  return <span className={methodBadgeClass(label)}>{label}</span>;
 }
 
 function SortableTab({
@@ -125,10 +105,10 @@ function SortableTab({
           }
         }}
         onContextMenu={handleContextMenu}
-        className={`group relative flex shrink-0 items-center gap-2 rounded-t-lg px-4 py-2 text-[13px] transition-all ${
+        className={`group relative flex shrink-0 items-center gap-2 rounded-t-lg border-b-2 px-4 py-2 text-[13px] transition-all ${
           isActive
-            ? "bg-[var(--color-card)] text-[var(--color-text-primary)] shadow-[0_-1px_4px_rgba(0,0,0,0.1)]"
-            : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+            ? "border-[var(--color-accent)] bg-[var(--color-card)] text-[var(--color-text-primary)] shadow-[0_-1px_4px_rgba(0,0,0,0.06)]"
+            : "border-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
         }`}
       >
         {tab.pinned && (
@@ -185,6 +165,49 @@ function SortableTab({
   );
 }
 
+function ToolbarAction({
+  label,
+  icon: Icon,
+  tone = "secondary",
+  showMenu = false,
+  menuOpen = false,
+  onAction,
+  onToggleMenu,
+  title,
+}: {
+  label: string;
+  icon: LucideIcon;
+  tone?: "secondary" | "accent";
+  showMenu?: boolean;
+  menuOpen?: boolean;
+  onAction: () => void;
+  onToggleMenu?: () => void;
+  title?: string;
+}) {
+  const variant = tone === "accent" ? "action-btn-accent" : "action-btn-secondary";
+
+  return (
+    <div className={`action-btn-group ${tone === "accent" ? "action-btn-group-accent" : ""}`}>
+      <button type="button" onClick={onAction} className={`action-btn ${variant}`} title={title ?? label}>
+        <Icon className="h-4 w-4" />
+        <span>{label}</span>
+      </button>
+      {showMenu && (
+        <button
+          type="button"
+          onClick={onToggleMenu}
+          className={`action-btn ${variant} action-btn-icon`}
+          aria-label={`${label} options`}
+          aria-expanded={menuOpen}
+          title={`${label} options`}
+        >
+          <ChevronDown className="h-3.5 w-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function SaveMenu() {
   const { t } = useTranslation();
   const activeTab = useTabStore((s) => s.tabs.find((t) => t.id === s.activeTabId));
@@ -205,30 +228,23 @@ function SaveMenu() {
   const isSaved = !!activeTab.filePath;
 
   return (
-    <div ref={ref} className="relative flex items-center pb-1.5">
-      <button
-        onClick={() => {
+    <div ref={ref} className="relative flex items-center">
+      <ToolbarAction
+        label={t("common.save")}
+        icon={Save}
+        tone="secondary"
+        showMenu={isSaved}
+        menuOpen={open}
+        title={`${t("common.save")} (Ctrl+S)`}
+        onAction={() => {
           if (!isSaved) {
             window.dispatchEvent(new CustomEvent("apiark:open-save-as"));
           } else {
             save();
           }
         }}
-        className="flex shrink-0 items-center gap-1.5 rounded-l-lg rounded-r-none bg-[var(--color-elevated)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-border)] hover:text-[var(--color-text-primary)]"
-        title={`${t("common.save")} (Ctrl+S)`}
-      >
-        <Save className="h-3.5 w-3.5" />
-        {t("common.save")}
-      </button>
-      {isSaved && (
-        <button
-          onClick={() => setOpen(!open)}
-          className="flex shrink-0 items-center rounded-l-none rounded-r-lg bg-[var(--color-elevated)] px-1.5 py-1.5 text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-border)] hover:text-[var(--color-text-primary)]"
-          title={t("request.saveAsCase")}
-        >
-          <ChevronDown className="h-3.5 w-3.5" />
-        </button>
-      )}
+        onToggleMenu={() => setOpen(!open)}
+      />
       {open && isSaved && (
         <div className="absolute right-0 top-full z-50 mt-1 min-w-[180px] overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-elevated)] py-1 shadow-xl">
           <button
@@ -276,17 +292,18 @@ function NewTabDropdown() {
 
   return (
     <div ref={ref} className="relative flex items-center">
-      <button
-        onClick={() => setOpen(!open)}
-        className="ml-1 flex shrink-0 items-center gap-1.5 rounded-lg bg-[var(--color-accent)] px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-[var(--color-accent-hover)] active:scale-95"
-        title="New Tab"
-      >
-        <Plus className="h-4 w-4" strokeWidth={2.5} />
-        <span>{t("sidebar.new")}</span>
-        <ChevronDown className="h-3 w-3 opacity-70" />
-      </button>
+      <ToolbarAction
+        label={t("sidebar.new")}
+        icon={Plus}
+        tone="accent"
+        showMenu
+        menuOpen={open}
+        title={t("tabs.httpRequest")}
+        onAction={newTab}
+        onToggleMenu={() => setOpen(!open)}
+      />
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 min-w-[180px] overflow-hidden rounded-xl border border-[var(--color-border)] bg-[var(--color-elevated)] py-1 shadow-xl">
+        <div className="absolute right-0 top-full z-50 mt-1 min-w-[180px] overflow-hidden rounded-lg border border-[var(--color-border)] bg-[var(--color-elevated)] py-1 shadow-xl">
           {items.map((item) => (
             <button
               key={item.label}

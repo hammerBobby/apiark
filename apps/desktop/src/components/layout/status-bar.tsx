@@ -7,12 +7,27 @@ import { useMockStore } from "@/stores/mock-store";
 import { useMonitorStore } from "@/stores/monitor-store";
 import { useSettingsStore } from "@/stores/settings-store";
 import { useConsoleStore } from "@/stores/console-store";
-import { Globe, FolderOpen, Server, Activity, Columns2, Rows2, LayoutList, Terminal, ScrollText } from "lucide-react";
+import { useActiveTab } from "@/stores/tab-store";
+import { responseStatusTone } from "@/styles/tokens";
+import { Globe, FolderOpen, Server, Activity, Columns2, Rows2, LayoutList, Terminal, ScrollText, Zap } from "lucide-react";
 import type { AppSettings } from "@apiark/types";
 
 interface StatusBarProps {
   onToggleTerminal?: () => void;
   terminalOpen?: boolean;
+}
+
+const RESPONSE_TONE_TEXT = {
+  info: "text-[var(--color-accent)]",
+  success: "text-[var(--color-success)]",
+  warning: "text-[var(--color-warning)]",
+  error: "text-[var(--color-error)]",
+} as const;
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function StatusBar({ onToggleTerminal, terminalOpen }: StatusBarProps) {
@@ -28,7 +43,9 @@ export function StatusBar({ onToggleTerminal, terminalOpen }: StatusBarProps) {
   const consoleEntries = useConsoleStore((s) => s.entries);
   const consoleOpen = useConsoleStore((s) => s.open);
   const toggleConsole = useConsoleStore((s) => s.toggle);
+  const activeTab = useActiveTab();
   const hasErrors = consoleEntries.some((e) => e.level === "error");
+  const response = activeTab?.response ?? null;
 
   const runningMocks = mockServers.filter((s) => s.running).length;
   const activeMonitors = monitors.filter((m) => m.enabled).length;
@@ -42,29 +59,41 @@ export function StatusBar({ onToggleTerminal, terminalOpen }: StatusBarProps) {
   return (
     <div className="flex h-9 shrink-0 items-center border-t border-[var(--color-border)] bg-[var(--color-activity-bar)] px-3 text-[13px]">
       {/* Left side */}
-      <div className="flex items-center gap-3">
+      <div className="flex min-w-0 items-center gap-2">
+        <span className="flex items-center gap-1.5 rounded-full bg-[var(--color-success)]/10 px-2 py-0.5 text-[11px] font-medium text-[var(--color-success)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true" />
+          Local mode
+        </span>
         {activeEnv && (
-          <span className="flex items-center gap-1 text-[var(--color-text-muted)]">
-            <Globe className="h-4 w-4" />
+          <span className="flex items-center gap-1 rounded-full bg-[var(--color-elevated)] px-2 py-0.5 text-[11px] text-[var(--color-text-secondary)]">
+            <Globe className="h-3 w-3" />
             {activeEnv}
           </span>
         )}
         {collections.length > 0 && (
-          <span className="flex items-center gap-1 text-[var(--color-text-muted)]">
-            <FolderOpen className="h-4 w-4" />
+          <span className="flex items-center gap-1 rounded-full bg-[var(--color-elevated)] px-2 py-0.5 text-[11px] text-[var(--color-text-muted)]">
+            <FolderOpen className="h-3 w-3" />
             {collections.length} collection{collections.length !== 1 ? "s" : ""}
           </span>
         )}
         {runningMocks > 0 && (
-          <span className="flex items-center gap-1 text-[var(--color-success)]">
-            <Server className="h-4 w-4" />
+          <span className="flex items-center gap-1 text-[11px] text-[var(--color-success)]">
+            <Server className="h-3 w-3" />
             {runningMocks} mock{runningMocks !== 1 ? "s" : ""}
           </span>
         )}
         {activeMonitors > 0 && (
-          <span className="flex items-center gap-1 text-[var(--color-success)]">
-            <Activity className="h-4 w-4" />
+          <span className="flex items-center gap-1 text-[11px] text-[var(--color-success)]">
+            <Activity className="h-3 w-3" />
             {activeMonitors} monitor{activeMonitors !== 1 ? "s" : ""}
+          </span>
+        )}
+        {response && (
+          <span className="flex items-center gap-1 text-[11px] text-[var(--color-text-muted)]">
+            <Zap className={`h-3 w-3 ${RESPONSE_TONE_TEXT[responseStatusTone(response.status)]}`} />
+            <strong className={RESPONSE_TONE_TEXT[responseStatusTone(response.status)]}>{response.status}</strong>
+            <span>· {response.timeMs}ms</span>
+            <span>· {formatSize(response.sizeBytes)}</span>
           </span>
         )}
       </div>
@@ -127,7 +156,9 @@ export function StatusBar({ onToggleTerminal, terminalOpen }: StatusBarProps) {
           )}
         </button>
 
-        <span className="text-[var(--color-text-dimmed)]">ApiArk v{appVersion}</span>
+        <span className="rounded-md border border-[var(--color-border)] px-1.5 py-0.5 text-[11px] text-[var(--color-text-dimmed)]">
+          ApiArk v{appVersion}
+        </span>
       </div>
     </div>
   );

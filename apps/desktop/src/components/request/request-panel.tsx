@@ -78,35 +78,35 @@ export function RequestPanel() {
             key={tabId}
             data-tour={`tab-${tabId}`}
             onClick={() => setActiveTab(tabId)}
-            className={`shrink-0 whitespace-nowrap px-3 py-2 text-sm transition-colors ${
+            className={`shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-[13px] font-medium transition-colors ${
               activeTab === tabId
-                ? "border-b-2 border-blue-500 text-[var(--color-text-primary)]"
-                : "text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
+                ? "rounded-t-md border-[var(--color-accent)] bg-[var(--color-card)] text-[var(--color-accent)]"
+                : "border-transparent bg-transparent text-[var(--color-text-muted)] hover:text-[var(--color-text-secondary)]"
             }`}
           >
             {t(TAB_LABEL_KEYS[tabId])}
             {tabId === "params" && params.filter((p) => p.key).length > 0 && (
-              <span className="ml-1 text-xs text-[var(--color-text-dimmed)]">
-                ({params.filter((p) => p.key).length})
+              <span className="ml-1.5 rounded-full bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+                {params.filter((p) => p.key).length}
               </span>
             )}
             {tabId === "headers" && headers.filter((h) => h.key).length > 0 && (
-              <span className="ml-1 text-xs text-[var(--color-text-dimmed)]">
-                ({headers.filter((h) => h.key).length})
+              <span className="ml-1.5 rounded-full bg-[var(--color-elevated)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--color-text-muted)]">
+                {headers.filter((h) => h.key).length}
               </span>
             )}
             {tabId === "scripts" && (tab.preRequestScript || tab.postResponseScript) && (
-              <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-blue-500" />
+              <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
             )}
             {tabId === "tests" && (tab.testScript || tab.assertions) && (
-              <span className="ml-1 inline-block h-1.5 w-1.5 rounded-full bg-blue-500" />
+              <span className="ml-1.5 inline-block h-1.5 w-1.5 rounded-full bg-[var(--color-accent)]" />
             )}
           </button>
         ))}
       </div>
 
       {/* Tab content */}
-      <div className="flex-1 overflow-auto p-3">
+      <div className="flex-1 overflow-auto p-4">
         {activeTab === "params" && (
           <div className="relative space-y-4">
             <PathVariablesEditor
@@ -119,6 +119,7 @@ export function RequestPanel() {
             <KeyValueEditor
               pairs={params}
               onChange={setParams}
+              title={t("request.params")}
               keyPlaceholder="Parameter"
               valuePlaceholder={t("request.value")}
             />
@@ -130,6 +131,7 @@ export function RequestPanel() {
           <KeyValueEditor
             pairs={headers}
             onChange={setHeaders}
+            title={t("request.headers")}
             keyPlaceholder="Header"
             valuePlaceholder={t("request.value")}
             keySuggestions={COMMON_HEADERS}
@@ -227,7 +229,7 @@ function PathVariablesEditor({
             value={values[param] ?? ""}
             onChange={(e) => handleChange(param, e.target.value)}
             placeholder={t("request.value")}
-            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-blue-500"
+            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
           />
           <button
             onClick={() => handleRemove(param)}
@@ -247,7 +249,7 @@ function PathVariablesEditor({
             onChange={(e) => setNewVarName(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); }}
             placeholder={t("request.variableName")}
-            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-blue-500"
+            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
           />
           <div />
           <button
@@ -366,7 +368,7 @@ function FormDataEditor({
             value={pair.key}
             onChange={(e) => update(index, "key", e.target.value)}
             placeholder={t("request.field")}
-            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-blue-500"
+            className="rounded bg-[var(--color-elevated)] px-2 py-1 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]"
           />
           <div className="flex items-center gap-1">
             <input
@@ -381,7 +383,7 @@ function FormDataEditor({
               }}
               onKeyDown={(e) => handleValueTab(index, e)}
               placeholder={pair.valueType === "file" ? t("request.filePath") : t("request.value")}
-              className={`min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-blue-500 ${
+              className={`min-w-0 flex-1 rounded bg-[var(--color-elevated)] px-2 py-1 text-sm outline-none focus:ring-1 focus:ring-[var(--color-accent)] ${
                 pair.valueType === "file"
                   ? "text-violet-400 placeholder-violet-400/50"
                   : "text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)]"
@@ -546,16 +548,13 @@ function BodyEditor({
   return (
     <div className="flex h-full flex-col gap-3">
       {/* Body type selector */}
-      <div className="flex gap-2">
+      <div className="segmented-control">
         {BODY_TYPE_IDS.map((btId) => (
           <button
             key={btId}
+            type="button"
+            data-active={body.type === btId}
             onClick={() => onChange({ ...body, type: btId })}
-            className={`rounded px-3 py-1 text-xs transition-colors ${
-              body.type === btId
-                ? "bg-blue-600 text-white"
-                : "bg-[var(--color-elevated)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-            }`}
           >
             {t(BODY_TYPE_LABEL_KEYS[btId])}
           </button>
@@ -617,9 +616,9 @@ function BodyEditor({
 }
 
 const INPUT_CLASS =
-  "w-full rounded bg-[var(--color-elevated)] px-3 py-1.5 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-blue-500";
+  "w-full rounded bg-[var(--color-elevated)] px-3 py-1.5 text-sm text-[var(--color-text-primary)] placeholder-[var(--color-text-dimmed)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]";
 const SELECT_CLASS =
-  "rounded bg-[var(--color-elevated)] px-3 py-1.5 text-sm text-[var(--color-text-primary)] outline-none focus:ring-1 focus:ring-blue-500";
+  "rounded bg-[var(--color-elevated)] px-3 py-1.5 text-sm text-[var(--color-text-primary)] outline-none focus:ring-1 focus:ring-[var(--color-accent)]";
 
 function AuthEditor({
   auth,

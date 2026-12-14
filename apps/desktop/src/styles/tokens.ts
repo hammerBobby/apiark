@@ -65,17 +65,17 @@ export type ColorTokenKey = keyof typeof colorTokens;
 /** Raw color values for each theme. These match the CSS in global.css. */
 export const themeValues = {
   light: {
-    bg: "#f8f9fc",
-    surface: "#f0f1f5",
-    elevated: "#e4e6ed",
-    border: "#d1d5e0",
+    bg: "#ffffff",
+    surface: "#f8fafc",
+    elevated: "#f1f5f9",
+    border: "#dbe3ee",
     textPrimary: "#111827",
     textSecondary: "#374151",
     textMuted: "#6b7280",
     textDimmed: "#9ca3af",
-    activityBar: "#e8eaf0",
+    activityBar: "#eef2f7",
     card: "#ffffff",
-    cardHover: "#f5f6fa",
+    cardHover: "#f8fafc",
     success: "#10b981",
     warning: "#f59e0b",
     error: "#ef4444",
@@ -151,12 +151,12 @@ export const accentPresets: readonly AccentPreset[] = [
 // HTTP Method Colors
 // ---------------------------------------------------------------------------
 
-/** Color assignments for HTTP methods (dark theme values shown; light is similar) */
+/** Color assignments for HTTP methods; dark variants are applied in global.css. */
 export const methodColors = {
-  GET: { color: "#22c55e", label: "emerald" },
-  POST: { color: "#eab308", label: "amber" },
+  GET: { color: "#10b981", label: "emerald" },
+  POST: { color: "#f59e0b", label: "amber" },
   PUT: { color: "#3b82f6", label: "blue" },
-  PATCH: { color: "#a855f7", label: "violet" },
+  PATCH: { color: "#8b5cf6", label: "violet" },
   DELETE: { color: "#ef4444", label: "red" },
   HEAD: { color: "#06b6d4", label: "cyan" },
   OPTIONS: { color: "#6b7280", label: "gray" },
@@ -164,6 +164,44 @@ export const methodColors = {
 
 /** Supported HTTP methods */
 export type HttpMethod = keyof typeof methodColors;
+
+const METHOD_THEME_CLASSES: Record<string, string> = {
+  GET: "method-get",
+  POST: "method-post",
+  PUT: "method-put",
+  PATCH: "method-patch",
+  DELETE: "method-delete",
+  HEAD: "method-head",
+  OPTIONS: "method-options",
+  GQL: "method-graphql",
+  GRAPHQL: "method-graphql",
+  WS: "method-websocket",
+  WEBSOCKET: "method-websocket",
+  SSE: "method-sse",
+  GRPC: "method-grpc",
+  MQTT: "method-mqtt",
+  SIO: "method-socketio",
+  SOCKETIO: "method-socketio",
+};
+
+/** Returns the semantic color class for an HTTP method or protocol label. */
+export function methodThemeClass(value: string): string {
+  return METHOD_THEME_CLASSES[value.toUpperCase()] ?? "method-options";
+}
+
+/** Returns a compact, colored method badge class. */
+export function methodBadgeClass(value: string): string {
+  return `method-pill ${methodThemeClass(value)}`;
+}
+
+/** Maps a numeric HTTP status to a semantic response tone. */
+export function responseStatusTone(status: number): "info" | "success" | "warning" | "error" {
+  if (status < 200) return "info";
+  if (status < 300) return "success";
+  if (status < 400) return "info";
+  if (status < 500) return "warning";
+  return "error";
+}
 
 // ---------------------------------------------------------------------------
 // Status Colors

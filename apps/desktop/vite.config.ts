@@ -11,8 +11,16 @@ export default defineConfig(async () => ({
     react(),
     tailwindcss(),
     (monacoEditorPlugin as unknown as typeof monacoEditorPlugin.default).default({
-      languageWorkers: ["editorWorkerService", "json", "typescript", "html", "css"],
-      customWorkers: [],
+      // monaco-editor >=0.55 exposes workers with explicit .js paths; the
+      // plugin's built-in entries omit the extension and fail to resolve.
+      languageWorkers: [],
+      customWorkers: [
+        { label: "editorWorkerService", entry: "monaco-editor/esm/vs/editor/editor.worker.js" },
+        { label: "json", entry: "monaco-editor/esm/vs/language/json/json.worker.js" },
+        { label: "typescript", entry: "monaco-editor/esm/vs/language/typescript/ts.worker.js" },
+        { label: "html", entry: "monaco-editor/esm/vs/language/html/html.worker.js" },
+        { label: "css", entry: "monaco-editor/esm/vs/language/css/css.worker.js" },
+      ],
     }),
   ],
   resolve: {

@@ -12,6 +12,7 @@ import { looksLikeCurl } from "@/lib/curl-detector";
 import { applyParsedCurlToCurrentTab } from "@/lib/apply-parsed-curl";
 import { generateCurl } from "@/lib/code-generators";
 import { copyToClipboard } from "@/lib/curl-export";
+import { methodThemeClass } from "@/styles/tokens";
 
 const METHODS: HttpMethod[] = [
   "GET",
@@ -22,26 +23,6 @@ const METHODS: HttpMethod[] = [
   "HEAD",
   "OPTIONS",
 ];
-
-const METHOD_COLORS: Record<HttpMethod, string> = {
-  GET: "text-emerald-400",
-  POST: "text-amber-400",
-  PUT: "text-blue-400",
-  PATCH: "text-purple-400",
-  DELETE: "text-red-400",
-  HEAD: "text-cyan-400",
-  OPTIONS: "text-gray-400",
-};
-
-const METHOD_BG: Record<HttpMethod, string> = {
-  GET: "bg-emerald-500/10",
-  POST: "bg-amber-500/10",
-  PUT: "bg-blue-500/10",
-  PATCH: "bg-purple-500/10",
-  DELETE: "bg-red-500/10",
-  HEAD: "bg-cyan-500/10",
-  OPTIONS: "bg-gray-500/10",
-};
 
 /** Extract all {{variableName}} references from a tab's fields */
 function extractVariableRefs(tab: {
@@ -359,29 +340,21 @@ export const UrlBar = forwardRef<HTMLInputElement, UrlBarProps>(function UrlBar(
   };
 
   return (
-    <div data-tour="url-bar" className="flex items-center gap-3 bg-[var(--color-card)] px-4 py-3">
+    <div data-tour="url-bar" className="flex items-center gap-3 border-b border-[var(--color-border)] bg-[var(--color-card)] px-4 py-3">
       {/* Method selector — show static badge for non-HTTP protocols */}
       {tab.protocol === "graphql" ? (
-        <span className="rounded-lg bg-violet-500/15 px-3 py-2 text-sm font-bold text-violet-400">
-          GQL
-        </span>
+        <span className={`method-select ${methodThemeClass("GQL")}`}>GQL</span>
       ) : tab.protocol === "websocket" ? (
-        <span className="rounded-lg bg-cyan-500/15 px-3 py-2 text-sm font-bold text-cyan-400">
-          WS
-        </span>
+        <span className={`method-select ${methodThemeClass("WS")}`}>WS</span>
       ) : tab.protocol === "sse" ? (
-        <span className="rounded-lg bg-orange-500/15 px-3 py-2 text-sm font-bold text-orange-400">
-          SSE
-        </span>
+        <span className={`method-select ${methodThemeClass("SSE")}`}>SSE</span>
       ) : tab.protocol === "grpc" ? (
-        <span className="rounded-lg bg-green-500/15 px-3 py-2 text-sm font-bold text-green-400">
-          gRPC
-        </span>
+        <span className={`method-select ${methodThemeClass("GRPC")}`}>gRPC</span>
       ) : (
         <select
           value={tab.method}
           onChange={(e) => setMethod(e.target.value as HttpMethod)}
-          className={`${METHOD_COLORS[tab.method]} ${METHOD_BG[tab.method]} cursor-pointer rounded-lg px-3 py-2 text-sm font-bold outline-none transition-colors focus:ring-2 focus:ring-[var(--color-accent)]/50`}
+          className={`method-select ${methodThemeClass(tab.method)} cursor-pointer outline-none transition-shadow focus:ring-2 focus:ring-[var(--color-accent)]/50`}
         >
           {METHODS.map((m) => (
             <option key={m} value={m} className="text-[var(--color-text-primary)] bg-[var(--color-elevated)]">
@@ -445,13 +418,13 @@ export const UrlBar = forwardRef<HTMLInputElement, UrlBarProps>(function UrlBar(
 
       {/* Send button (or custom override for WS/SSE) */}
       {sendButton ?? (
-        <div className="relative flex items-center gap-1">
+        <div className="action-btn-group action-btn-group-primary relative">
           <button
             ref={sendBtnRef}
             data-tour="send-btn"
             onClick={send}
             disabled={tab.loading || !tab.url.trim()}
-            className="flex items-center gap-2 rounded-lg bg-[var(--color-accent)] px-5 py-2 text-sm font-semibold text-white transition-all hover:bg-[var(--color-accent-hover)] disabled:cursor-not-allowed disabled:opacity-50 active:scale-[0.98]"
+            className="action-btn action-btn-primary action-btn-wide"
           >
             {tab.loading ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -466,7 +439,7 @@ export const UrlBar = forwardRef<HTMLInputElement, UrlBarProps>(function UrlBar(
                 type="button"
                 aria-label={t("common.moreActions", "More actions")}
                 data-testid="send-more-btn"
-                className="flex items-center justify-center rounded-lg bg-[var(--color-accent)] px-2 py-2 text-white transition-all hover:bg-[var(--color-accent-hover)] active:scale-[0.98]"
+                className="action-btn action-btn-primary action-btn-icon"
               >
                 <MoreVertical className="h-4 w-4" />
               </button>
